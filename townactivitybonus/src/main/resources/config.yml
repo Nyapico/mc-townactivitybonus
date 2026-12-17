@@ -1,0 +1,74 @@
+# TownActivityBonus
+#
+#   ボーナス = min(activity.max, floor(住民全員の「4スキルの最高Lv」の合計 / activity.level-divisor))
+#            + min(age.max,      floor(建国からの日数 / age.days-per-step) * age.blocks-per-step)
+#
+# 既定値は  min(30, 合計Lv/10) + min(12, floor(日数/30)*2)  で、最大 +42。
+#
+# Towny のデータ（bonus / purchased などの列）には一切書き込まない。
+# jar を外せば次の上限計算から元の値に戻る。
+
+# false にすると常にボーナス 0（アンインストールせずに止められる）
+enabled: true
+# true にすると DB を読めなかった理由をログに出す
+debug: false
+
+bonus:
+  # 住民の活動量ぶん
+  activity:
+    enabled: true
+    # 合計 Lv をこの値で割った商がボーナス
+    level-divisor: 10
+    # 活動量ぶんの上限
+    max: 30
+  # 建国からの年数ぶん
+  age:
+    enabled: true
+    # 何日ごとに
+    days-per-step: 30
+    # 何チャンク増やすか
+    blocks-per-step: 2
+    # 年数ぶんの上限
+    max: 12
+
+# 住民ひとりにつき、ここで true のスキルの中の「最高 Lv」を 1 つだけ数える。
+# 農業は DB にレベルが保存されておらず累計経験値から導出になるため、既定は false。
+# true にするときは下の agriculture-curve を Agriculture 側の設定と必ず揃えること。
+skills:
+  mining: true       # player_ranks.resource
+  fishing: true      # player_ranks.fishing_level
+  cooking: true      # cooking_players.level
+  agriculture: true  # agriculture_levels.total_exp（レベル未保存なので下の曲線で導出する）
+
+# 農業の累計経験値 → レベル換算（次のLvまで = a*Lv^3 + b*Lv^2 + c）
+# skills.agriculture を false にしている間は使われない。
+# **本番の Agriculture/config.yml の curve-cubic と必ず同じ値にすること**
+# （2026-09-24 時点で本番は a=0.01 / b=0.25 / c=2 ＝ 下と一致）。
+agriculture-curve:
+  a: 0.01
+  b: 0.25
+  c: 2.0
+  max-level: 100
+
+# claim 上限の計算イベントは頻繁に飛ぶ。毎回 DB を引かずキャッシュを返す。
+cache:
+  # 町ごとの結果を何秒もたせるか（最低 30）
+  ttl-seconds: 300
+  # 読み込みに失敗したあと、次に再試行するまでの間隔（最低 5）
+  refresh-cooldown-seconds: 30
+
+# レベルを読む MySQL。**読むだけ**で、書き込みも DDL も行わない。
+# 値は CookingPlugin の config.yml と同じものを入れる（ここには実値を書かない）。
+#   ⚠ charset は UTF-8。utf8mb4 と書くと接続できない。
+# 未入力・接続不可のときは活動量ボーナスを 0 にして素通しする（サーバーは壊れない）。
+database:
+  enabled: true
+  host: CHANGE_ME
+  port: 3306
+  name: CHANGE_ME
+  username: CHANGE_ME
+  password: CHANGE_ME
+  useSSL: false
+  allowPublicKeyRetrieval: true
+  charset: UTF-8
+  connect-timeout-seconds: 5

@@ -1,0 +1,17 @@
+name: TownActivityBonus
+version: 1.0.0
+main: net.domcraft.townbonus.TownActivityBonusPlugin
+api-version: '1.21'
+description: Towny の claim 上限に、住民の活動量と建国からの年数を上乗せする（Towny のデータは書き換えない）
+author: Nyapico_
+depend: [Towny]
+commands:
+  townbonus:
+    description: ボーナスの内訳の確認と設定の再読み込み
+    usage: /townbonus info [町名] | reload | selftest | status
+    aliases: [tabonus]
+    permission: townbonus.admin
+permissions:
+  townbonus.admin:
+    description: /townbonus を使える
+    default: op
